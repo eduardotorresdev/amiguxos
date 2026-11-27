@@ -1,0 +1,435 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cazumba 3D</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #1b1030; overflow: hidden; font-family: system-ui, sans-serif; }
+  canvas { display: block; }
+  #label { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); color: #ffe7b8;
+    letter-spacing: .3em; font-size: 14px; text-transform: uppercase; opacity: .8; pointer-events: none; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://unpkg.com/three@0.169.0/build/three.module.js",
+  "three/addons/": "https://unpkg.com/three@0.169.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="label">Cazumba · Bumba meu boi do Maranhão</div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+// ---------- renderer / scene ----------
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.55;
+
+// gradient background
+{
+  const c = document.createElement('canvas'); c.width = 16; c.height = 512;
+  const g = c.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 512);
+  gr.addColorStop(0, '#2a1454'); gr.addColorStop(0.55, '#7a2d6b'); gr.addColorStop(1, '#f08a3c');
+  g.fillStyle = gr; g.fillRect(0, 0, 16, 512);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; scene.background = t;
+}
+scene.fog = new THREE.Fog(0x6a2a66, 14, 30);
+
+const camera = new THREE.PerspectiveCamera(35, innerWidth / innerHeight, 0.1, 100);
+camera.position.set(0, 2.2, 9.5);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 1.75, 0);
+controls.enableDamping = true;
+controls.minDistance = 4; controls.maxDistance = 16;
+
+// ---------- lights ----------
+scene.add(new THREE.HemisphereLight(0xffe2c4, 0x3a1a5a, 0.7));
+const key = new THREE.DirectionalLight(0xfff1dc, 2.6);
+key.position.set(4, 7, 5); key.castShadow = true;
+key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -0.0004; key.shadow.normalBias = 0.02;
+Object.assign(key.shadow.camera, { left: -4, right: 4, top: 5, bottom: -2, near: 1, far: 20 });
+scene.add(key);
+const rimL = new THREE.DirectionalLight(0x52d6ff, 1.6); rimL.position.set(-5, 4, -4); scene.add(rimL);
+const rimR = new THREE.DirectionalLight(0xff4fa0, 1.3); rimR.position.set(5, 3, -5); scene.add(rimR);
+const fill = new THREE.PointLight(0xffb060, 8, 12); fill.position.set(-3, 1, 4); scene.add(fill);
+
+// ---------- helpers ----------
+const PALETTE = ['#e6194b', '#ffcc00', '#00a86b', '#1e6fff', '#ff6a00', '#c2185b', '#00c2d1', '#7b2ff7', '#ffffff'];
+function canvasTex(w, h, draw, repeat) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  draw(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  if (repeat) t.repeat.set(...repeat);
+  return t;
+}
+const rand = (() => { let s = 7; return () => (s = (s * 16807) % 2147483647) / 2147483647; })();
+
+// Embroidered "bata" fabric: horizontal bands with zigzags, flowers and sequins
+const bataTex = canvasTex(1024, 1024, (g, w, h) => {
+  const bands = ['#b0123a', '#1d3fae', '#0b8a5a', '#5a1a9e', '#d9480f', '#0f7d8c', '#a3115f'];
+  const bh = h / bands.length;
+  bands.forEach((col, i) => {
+    const y = i * bh;
+    g.fillStyle = col; g.fillRect(0, y, w, bh);
+    // fabric noise
+    for (let k = 0; k < 900; k++) { g.fillStyle = `rgba(0,0,0,${rand() * 0.08})`; g.fillRect(rand() * w, y + rand() * bh, 2, 2); }
+    // gold braid lines
+    g.fillStyle = '#f5c542'; g.fillRect(0, y, w, 6); g.fillRect(0, y + bh - 6, w, 6);
+    // zigzag
+    g.strokeStyle = PALETTE[(i + 1) % 8]; g.lineWidth = 7; g.beginPath();
+    for (let x = 0; x <= w; x += 32) g.lineTo(x, y + 22 + ((x / 32) % 2) * 18);
+    g.stroke();
+    // flowers / mandalas
+    for (let x = 40; x < w; x += 128) {
+      const cx = x + (i % 2) * 64, cy = y + bh * 0.62;
+      for (let p = 0; p < 8; p++) {
+        const a = p / 8 * Math.PI * 2;
+        g.fillStyle = PALETTE[(i + p) % 9];
+        g.beginPath(); g.ellipse(cx + Math.cos(a) * 18, cy + Math.sin(a) * 18, 13, 7, a, 0, Math.PI * 2); g.fill();
+      }
+      g.fillStyle = '#ffe066'; g.beginPath(); g.arc(cx, cy, 9, 0, Math.PI * 2); g.fill();
+    }
+    // sequins
+    for (let k = 0; k < 120; k++) {
+      g.fillStyle = rand() > 0.5 ? '#fff3b0' : '#c9f6ff';
+      g.beginPath(); g.arc(rand() * w, y + 10 + rand() * (bh - 20), 2.5 + rand() * 2, 0, Math.PI * 2); g.fill();
+    }
+  });
+}, [3, 1]);
+// sparkle map: rough everywhere except sequins
+const bataRough = canvasTex(512, 512, (g, w, h) => {
+  g.fillStyle = '#c8c8c8'; g.fillRect(0, 0, w, h);
+  for (let k = 0; k < 1500; k++) { g.fillStyle = '#202020'; g.beginPath(); g.arc(rand() * w, rand() * h, 1.6, 0, 7); g.fill(); }
+}, [3, 1]);
+bataRough.colorSpace = THREE.NoColorSpace;
+
+const bataMat = new THREE.MeshPhysicalMaterial({
+  map: bataTex, roughnessMap: bataRough, roughness: 1, metalness: 0.15,
+  sheen: 1, sheenColor: new THREE.Color(0xffd0f0), sheenRoughness: 0.4, clearcoat: 0.1
+});
+
+const mat = (color, o = {}) => new THREE.MeshPhysicalMaterial({ color, roughness: 0.45, metalness: 0, clearcoat: 0.35, clearcoatRoughness: 0.3, ...o });
+const shadowAll = (obj) => obj.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });
+
+// ---------- turntable ----------
+const stage = new THREE.Group(); scene.add(stage);
+const baseMat = mat(0x24123d, { roughness: 0.35, clearcoat: 0.8 });
+const base = new THREE.Mesh(new THREE.CylinderGeometry(2.7, 2.9, 0.35, 96), baseMat);
+base.position.y = 0.175; base.receiveShadow = true; stage.add(base);
+const rim = new THREE.Mesh(new THREE.TorusGeometry(2.72, 0.05, 16, 128), mat(0xf5c542, { metalness: 1, roughness: 0.25 }));
+rim.rotation.x = Math.PI / 2; rim.position.y = 0.35; stage.add(rim);
+
+const turntable = new THREE.Group(); turntable.position.y = 0.35; stage.add(turntable);
+const topTex = canvasTex(1024, 1024, (g, w, h) => {
+  const cx = w / 2, cy = h / 2, n = 24;
+  for (let i = 0; i < n; i++) {
+    g.fillStyle = PALETTE[i % 8]; g.beginPath(); g.moveTo(cx, cy);
+    g.arc(cx, cy, w / 2, i / n * Math.PI * 2, (i + 1) / n * Math.PI * 2); g.fill();
+  }
+  g.fillStyle = '#2a1454'; g.beginPath(); g.arc(cx, cy, w * 0.36, 0, 7); g.fill();
+  g.strokeStyle = '#f5c542'; g.lineWidth = 10;
+  [0.36, 0.42, 0.49].forEach(r => { g.beginPath(); g.arc(cx, cy, w * r, 0, 7); g.stroke(); });
+  for (let i = 0; i < 48; i++) { const a = i / 48 * Math.PI * 2; g.fillStyle = '#ffe9a8';
+    g.beginPath(); g.arc(cx + Math.cos(a) * w * 0.39, cy + Math.sin(a) * w * 0.39, 6, 0, 7); g.fill(); }
+});
+const top = new THREE.Mesh(new THREE.CylinderGeometry(2.45, 2.45, 0.14, 96),
+  [mat(0xf5c542, { metalness: 1, roughness: 0.3 }), new THREE.MeshPhysicalMaterial({ map: topTex, roughness: 0.4, clearcoat: 1 }), baseMat]);
+top.position.y = 0.07; top.receiveShadow = true; turntable.add(top);
+
+// floor
+const floor = new THREE.Mesh(new THREE.CircleGeometry(30, 64), new THREE.MeshStandardMaterial({ color: 0x3b1d4f, roughness: 0.9 }));
+floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+
+// ---------- character ----------
+const caz = new THREE.Group(); caz.position.y = 0.14; turntable.add(caz);
+
+// shoes + legs (only shoes and a bit of trouser show below the bata)
+const shoeMat = mat(0x1a1a1a, { roughness: 0.3, clearcoat: 0.9 });
+const pantMat = mat(0xf2efe6, { roughness: 0.8, clearcoat: 0 });
+[-0.28, 0.28].forEach(x => {
+  const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.15, 0.7, 20), pantMat);
+  leg.position.set(x, 0.42, 0); caz.add(leg);
+  const shoe = new THREE.Mesh(new THREE.SphereGeometry(0.2, 24, 16), shoeMat);
+  shoe.scale.set(0.9, 0.55, 1.5); shoe.position.set(x, 0.1, 0.1); caz.add(shoe);
+});
+
+// bata: big bell-shaped tunic built with a lathe
+const bataProfile = [
+  [0.0, 0.62], [0.95, 0.62], [1.12, 0.72], [1.18, 0.95], [1.15, 1.35], [1.05, 1.75],
+  [0.9, 2.1], [0.68, 2.38], [0.45, 2.52], [0.3, 2.58], [0.0, 2.6]
+].map(([r, y]) => new THREE.Vector2(r, y));
+const bataGeo = new THREE.LatheGeometry(bataProfile, 96);
+// wobble the hem/body a little so it looks like soft heavy fabric
+{
+  const p = bataGeo.attributes.position, v = new THREE.Vector3();
+  for (let i = 0; i < p.count; i++) {
+    v.fromBufferAttribute(p, i);
+    const a = Math.atan2(v.z, v.x), r = Math.hypot(v.x, v.z);
+    const fold = 1 + 0.035 * Math.sin(a * 14) * THREE.MathUtils.smoothstep(2.2 - v.y, 0, 1.4);
+    p.setXYZ(i, Math.cos(a) * r * fold, v.y, Math.sin(a) * r * fold * 0.92);
+  }
+  bataGeo.computeVertexNormals();
+}
+const bata = new THREE.Mesh(bataGeo, bataMat); caz.add(bata);
+
+// the "cofo" hump on the back (padded straw basket under the bata)
+const hump = new THREE.Mesh(new THREE.SphereGeometry(1, 64, 48), bataMat);
+hump.scale.set(0.95, 0.85, 0.75); hump.position.set(0, 1.45, -0.55); caz.add(hump);
+
+// colorful ribbon fringe around the hem
+{
+  const ribbonGeo = new THREE.BoxGeometry(0.06, 0.32, 0.012);
+  const n = 140;
+  const ribbons = new THREE.InstancedMesh(ribbonGeo, new THREE.MeshPhysicalMaterial({ roughness: 0.35, sheen: 1, clearcoat: 0.4 }), n);
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), col = new THREE.Color();
+  for (let i = 0; i < n; i++) {
+    const a = i / n * Math.PI * 2, r = 1.08 * (1 + 0.035 * Math.sin(a * 14));
+    q.setFromEuler(new THREE.Euler(0.12 * Math.sin(i), -a + Math.PI / 2, 0.15 * Math.cos(i * 3)));
+    m4.compose(new THREE.Vector3(Math.cos(a) * r, 0.5, Math.sin(a) * r * 0.92), q, new THREE.Vector3(1, 0.8 + rand() * 0.5, 1));
+    ribbons.setMatrixAt(i, m4); ribbons.setColorAt(i, col.set(PALETTE[i % 8]));
+  }
+  caz.add(ribbons);
+  // gold trim at hem and a second fringe band at the waist
+  const trim = new THREE.Mesh(new THREE.TorusGeometry(1.0, 0.035, 12, 128), mat(0xf5c542, { metalness: 1, roughness: 0.25 }));
+  trim.rotation.x = Math.PI / 2; trim.scale.set(1.1, 1.0, 1); trim.position.y = 0.66; caz.add(trim);
+}
+
+// mirror / sequin medallions sewn on the front and back
+{
+  const mirrorMat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, metalness: 1, roughness: 0.05 });
+  const frameMat = mat(0xffcc00, { metalness: 0.9, roughness: 0.3 });
+  [[0, 1.55, 1.16, 0.17], [-0.55, 1.15, 1.06, 0.11], [0.55, 1.15, 1.06, 0.11], [0, 1.6, -1.29, 0.2]].forEach(([x, y, z, s]) => {
+    const g = new THREE.Group();
+    const m = new THREE.Mesh(new THREE.CircleGeometry(s, 32), mirrorMat);
+    const f = new THREE.Mesh(new THREE.TorusGeometry(s, s * 0.18, 12, 40), frameMat);
+    g.add(m, f);
+    for (let i = 0; i < 12; i++) {
+      const a = i / 12 * Math.PI * 2, petal = new THREE.Mesh(new THREE.SphereGeometry(s * 0.28, 12, 8), mat(PALETTE[i % 8]));
+      petal.scale.set(1, 0.5, 0.3); petal.position.set(Math.cos(a) * s * 1.45, Math.sin(a) * s * 1.45, 0); petal.rotation.z = a; g.add(petal);
+    }
+    g.position.set(x, y, z); g.lookAt(x * 3, y, z * 3); caz.add(g);
+  });
+}
+
+// arms (wide sleeves) + gloved hands
+const gloveMat = mat(0xf7f3ea, { roughness: 0.7, clearcoat: 0, sheen: 1, sheenColor: new THREE.Color(0xffffff) });
+function arm(side) {
+  const g = new THREE.Group(); g.position.set(side * 0.78, 2.22, 0.05); caz.add(g);
+  const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.3, 0.95, 24, 1, true), bataMat);
+  sleeve.material = bataMat; sleeve.position.y = -0.45; g.add(sleeve);
+  const cuff = new THREE.Mesh(new THREE.TorusGeometry(0.29, 0.04, 10, 32), mat(0xf5c542, { metalness: 1, roughness: 0.3 }));
+  cuff.rotation.x = Math.PI / 2; cuff.position.y = -0.92; g.add(cuff);
+  const hand = new THREE.Mesh(new THREE.SphereGeometry(0.15, 24, 16), gloveMat);
+  hand.scale.set(0.9, 1.15, 0.75); hand.position.y = -1.05; g.add(hand);
+  const thumb = new THREE.Mesh(new THREE.CapsuleGeometry(0.045, 0.1, 6, 12), gloveMat);
+  thumb.position.set(-side * 0.1, -1.0, 0.07); thumb.rotation.z = side * 0.8; g.add(thumb);
+  g.rotation.z = side * 0.55; g.rotation.x = -0.35;
+  return g;
+}
+const armL = arm(-1), armR = arm(1);
+
+// chocalho (bell/rattle) in the right hand
+{
+  const ch = new THREE.Group();
+  const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.4, 12), mat(0x7a4a22, { roughness: 0.6 }));
+  handle.position.y = -0.05; ch.add(handle);
+  const bell = new THREE.Mesh(new THREE.LatheGeometry([[0.0, 0], [0.18, 0.02], [0.17, 0.08], [0.11, 0.22], [0.06, 0.3], [0.0, 0.31]].map(([x, y]) => new THREE.Vector2(x, y)), 40),
+    mat(0xe8b23a, { metalness: 1, roughness: 0.22, side: THREE.DoubleSide }));
+  bell.rotation.x = Math.PI; bell.position.y = -0.18; ch.add(bell);
+  const ribbon = new THREE.Mesh(new THREE.PlaneGeometry(0.05, 0.4), mat(0xe6194b, { side: THREE.DoubleSide }));
+  ribbon.position.set(0.05, 0.25, 0); ch.add(ribbon);
+  ch.position.set(0, -1.12, 0.05); ch.rotation.z = -0.5; armR.add(ch);
+}
+
+// ---------- the careta (mask / head) ----------
+const head = new THREE.Group(); head.position.set(0, 2.62, 0.05); caz.add(head);
+
+const woodRed = mat(0xc4161c, { roughness: 0.32, clearcoat: 0.9, clearcoatRoughness: 0.15 });
+const woodBlack = mat(0x161016, { roughness: 0.3, clearcoat: 0.9 });
+const white = mat(0xfaf6ea, { roughness: 0.3, clearcoat: 0.8 });
+const yellow = mat(0xffc21a, { roughness: 0.35, clearcoat: 0.8 });
+const green = mat(0x0aa36b, { roughness: 0.35, clearcoat: 0.8 });
+const blue = mat(0x1e6fff, { roughness: 0.35, clearcoat: 0.8 });
+
+// neck ruff of paper strips
+{
+  const n = 70, strip = new THREE.InstancedMesh(new THREE.BoxGeometry(0.07, 0.36, 0.01), new THREE.MeshPhysicalMaterial({ roughness: 0.5, sheen: 0.6 }), n);
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), c = new THREE.Color();
+  for (let i = 0; i < n; i++) {
+    const a = i / n * Math.PI * 2;
+    q.setFromEuler(new THREE.Euler(0, -a + Math.PI / 2, 0)).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0.9, 0, 0)));
+    m4.compose(new THREE.Vector3(Math.cos(a) * 0.48, 0.0, Math.sin(a) * 0.48), q, new THREE.Vector3(1, 1, 1));
+    strip.setMatrixAt(i, m4); strip.setColorAt(i, c.set(PALETTE[(i * 3) % 9]));
+  }
+  head.add(strip);
+}
+
+// skull: elongated, slightly bulbous wooden form
+const skull = new THREE.Mesh(new THREE.SphereGeometry(0.55, 64, 48), woodRed);
+skull.scale.set(0.95, 1.05, 0.95); skull.position.y = 0.55; head.add(skull);
+
+// snout (animal-like, the classic long careta muzzle)
+const snout = new THREE.Mesh(new THREE.SphereGeometry(0.4, 48, 32), woodRed);
+snout.scale.set(0.85, 0.7, 1.15); snout.position.set(0, 0.32, 0.45); head.add(snout);
+const noseTip = new THREE.Mesh(new THREE.SphereGeometry(0.2, 32, 24), woodBlack);
+noseTip.scale.set(1.25, 0.8, 0.8); noseTip.position.set(0, 0.42, 0.86); head.add(noseTip);
+[-0.08, 0.08].forEach(x => {
+  const nostril = new THREE.Mesh(new THREE.SphereGeometry(0.05, 16, 12), mat(0x000000));
+  nostril.position.set(x, 0.38, 1.0); nostril.scale.set(1, 0.7, 0.5); head.add(nostril);
+});
+
+// wide grin with teeth
+{
+  const mouth = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.05, 12, 48, Math.PI), woodBlack);
+  mouth.rotation.set(0.15, 0, Math.PI); mouth.scale.set(1, 0.6, 1); mouth.position.set(0, 0.2, 0.66); head.add(mouth);
+  for (let i = 0; i < 9; i++) {
+    const a = Math.PI * (0.12 + i * 0.095), tooth = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.09, 8), white);
+    tooth.position.set(Math.cos(a) * 0.3, 0.2 - Math.sin(a) * 0.17 + 0.05, 0.69 - Math.abs(Math.cos(a)) * 0.12);
+    tooth.rotation.x = Math.PI; head.add(tooth);
+  }
+  // tongue
+  const tongue = new THREE.Mesh(new THREE.SphereGeometry(0.1, 20, 12), mat(0xff5f8a, { clearcoat: 1 }));
+  tongue.scale.set(1.2, 0.35, 1.3); tongue.position.set(0.05, 0.05, 0.66); head.add(tongue);
+}
+
+// big bulging eyes with painted rings
+function eye(side) {
+  const g = new THREE.Group(); g.position.set(side * 0.27, 0.7, 0.42);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.04, 16, 40), yellow); g.add(ring);
+  const ball = new THREE.Mesh(new THREE.SphereGeometry(0.14, 32, 24), white); ball.position.z = 0.03; g.add(ball);
+  const iris = new THREE.Mesh(new THREE.SphereGeometry(0.075, 24, 16), green); iris.scale.z = 0.5; iris.position.set(side * -0.01, 0, 0.14); g.add(iris);
+  const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.04, 16, 12), woodBlack); pupil.scale.z = 0.5; pupil.position.set(side * -0.01, 0, 0.17); g.add(pupil);
+  const glint = new THREE.Mesh(new THREE.SphereGeometry(0.014, 8, 8), new THREE.MeshBasicMaterial({ color: 0xffffff })); glint.position.set(0.025, 0.03, 0.185); g.add(glint);
+  const brow = new THREE.Mesh(new THREE.CapsuleGeometry(0.04, 0.22, 6, 12), woodBlack);
+  brow.rotation.z = Math.PI / 2 + side * 0.35; brow.position.set(side * 0.02, 0.2, 0.03); g.add(brow);
+  g.lookAt(side * 1.2, 0.8, 3); head.add(g);
+}
+eye(-1); eye(1);
+
+// painted decoration on the mask: dots + cheek swirls
+[[-0.45, 0.38, 0.2], [0.45, 0.38, 0.2]].forEach(([x, y, z], k) => {
+  const spot = new THREE.Mesh(new THREE.SphereGeometry(0.09, 20, 12), k ? blue : yellow);
+  spot.scale.set(1, 1, 0.35); spot.position.set(x, y, z); spot.lookAt(x * 4, y, z + 2); head.add(spot);
+});
+for (let i = 0; i < 7; i++) {
+  const a = -0.9 + i * 0.3, dot = new THREE.Mesh(new THREE.SphereGeometry(0.035, 12, 8), [yellow, white, blue, green][i % 4]);
+  dot.position.set(Math.sin(a) * 0.5, 0.98 + Math.cos(a) * 0.05, Math.cos(a) * 0.33); head.add(dot);
+}
+
+// ears
+[-1, 1].forEach(side => {
+  const ear = new THREE.Mesh(new THREE.SphereGeometry(0.2, 24, 16), woodRed);
+  ear.scale.set(0.35, 1, 0.6); ear.position.set(side * 0.55, 0.78, -0.05); ear.rotation.z = side * -0.7; head.add(ear);
+  const inner = new THREE.Mesh(new THREE.SphereGeometry(0.13, 20, 12), yellow);
+  inner.scale.set(0.2, 0.85, 0.45); inner.position.set(side * 0.58, 0.79, 0.0); inner.rotation.z = side * -0.7; head.add(inner);
+});
+
+// curved horns
+[-1, 1].forEach(side => {
+  const curve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(side * 0.3, 0.95, 0.0), new THREE.Vector3(side * 0.62, 1.2, -0.02),
+    new THREE.Vector3(side * 0.78, 1.55, 0.1), new THREE.Vector3(side * 0.66, 1.85, 0.22)
+  ]);
+  const geo = new THREE.TubeGeometry(curve, 48, 0.09, 20);
+  const p = geo.attributes.position, v = new THREE.Vector3();
+  // taper the horn toward the tip
+  for (let i = 0; i < p.count; i++) {
+    const t = Math.floor(i / 21) / 48, c = curve.getPoint(t);
+    v.fromBufferAttribute(p, i).sub(c).multiplyScalar(1 - t * 0.85).add(c); p.setXYZ(i, v.x, v.y, v.z);
+  }
+  geo.computeVertexNormals();
+  const horn = new THREE.Mesh(geo, mat(0xf4e7c8, { roughness: 0.3, clearcoat: 1 })); head.add(horn);
+  // painted stripes on the horns
+  [0.25, 0.45, 0.65].forEach((t, k) => {
+    const band = new THREE.Mesh(new THREE.TorusGeometry(0.09 * (1 - t * 0.85) + 0.012, 0.02, 8, 24), [blue, green, woodRed][k]);
+    band.position.copy(curve.getPoint(t)); band.lookAt(curve.getPoint(t).add(curve.getTangent(t))); head.add(band);
+  });
+});
+
+// crown / headdress with streaming ribbons
+{
+  const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.4, 0.2, 32, 1, true), yellow);
+  crown.position.y = 1.05; head.add(crown);
+  for (let i = 0; i < 10; i++) {
+    const a = i / 10 * Math.PI * 2, pt = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.18, 4), yellow);
+    pt.position.set(Math.cos(a) * 0.33, 1.22, Math.sin(a) * 0.33); head.add(pt);
+    const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.045), mat(PALETTE[i % 8], { transmission: 0.4, roughness: 0.05, ior: 2 }));
+    gem.position.set(Math.cos(a) * 0.37, 1.05, Math.sin(a) * 0.37); head.add(gem);
+  }
+  const pom = new THREE.Mesh(new THREE.IcosahedronGeometry(0.16, 1), mat(0xff2f7a, { flatShading: true }));
+  pom.position.y = 1.32; head.add(pom);
+  // ribbons hanging down the back, gently curved
+  for (let i = 0; i < 14; i++) {
+    const a = Math.PI * (0.15 + 0.7 * i / 13) + Math.PI; // back half
+    const len = 1.5 + rand() * 0.6;
+    const geo = new THREE.PlaneGeometry(0.08, len, 1, 24); geo.translate(0, -len / 2, 0);
+    const pp = geo.attributes.position;
+    for (let k = 0; k < pp.count; k++) { const y = pp.getY(k); pp.setZ(k, -0.25 * Math.pow(Math.max(0, -y / len), 1.4) * len * 0.55 + 0.04 * Math.sin(y * 6 + i)); }
+    geo.computeVertexNormals();
+    const rb = new THREE.Mesh(geo, mat(PALETTE[i % 9], { side: THREE.DoubleSide, roughness: 0.3, sheen: 1 }));
+    rb.position.set(Math.cos(a) * 0.36, 1.1, Math.sin(a) * 0.36); rb.rotation.y = -a - Math.PI / 2; head.add(rb);
+  }
+}
+head.rotation.x = 0.05;
+
+shadowAll(caz); shadowAll(turntable);
+
+// contact shadow glow under the platform
+{
+  const t = canvasTex(256, 256, (g, w) => {
+    const gr = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2);
+    gr.addColorStop(0, 'rgba(255,170,80,0.55)'); gr.addColorStop(1, 'rgba(255,170,80,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, w, w);
+  });
+  const glow = new THREE.Mesh(new THREE.PlaneGeometry(9, 9), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false }));
+  glow.rotation.x = -Math.PI / 2; glow.position.y = 0.01; scene.add(glow);
+}
+
+// ---------- animation ----------
+let spinning = true;
+const clock = new THREE.Clock();
+function frame() {
+  const dt = clock.getDelta(), t = clock.elapsedTime;
+  if (spinning) {
+    turntable.rotation.y += dt * 0.45;
+    caz.position.y = 0.14 + Math.abs(Math.sin(t * 3)) * 0.03; // little dance bounce
+    armR.rotation.x = -0.35 + Math.sin(t * 6) * 0.12;         // shaking the chocalho
+    head.rotation.z = Math.sin(t * 1.5) * 0.05;
+  }
+  controls.update();
+  renderer.render(scene, camera);
+  requestAnimationFrame(frame);
+}
+frame();
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+
+// hooks for screenshots: setView('front' | 'iso')
+window.setView = (name) => {
+  spinning = false; turntable.rotation.y = 0; caz.position.y = 0.14; armR.rotation.x = -0.35; head.rotation.z = 0;
+  if (name === 'front') camera.position.set(0, 2.6, 11.5);
+  if (name === 'iso') camera.position.set(-6.8, 6.2, 6.8); // Cazumba's front-right diagonal (he faces +Z, his right is -X)
+  controls.target.set(0, 2.1, 0); controls.update();
+};
+</script>
+</body>
+</html>
