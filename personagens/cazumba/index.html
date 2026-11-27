@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Cazumba 3D</title>
 <style>
-  html, body { margin: 0; height: 100%; background: #1b1030; overflow: hidden; font-family: system-ui, sans-serif; }
+  html, body { margin: 0; height: 100%; background: #0e0809; overflow: hidden; font-family: system-ui, sans-serif; }
   canvas { display: block; }
   #label { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); color: #ffe7b8;
     letter-spacing: .3em; font-size: 14px; text-transform: uppercase; opacity: .8; pointer-events: none; }
@@ -43,11 +43,11 @@ scene.environmentIntensity = 0.55;
 {
   const c = document.createElement('canvas'); c.width = 16; c.height = 512;
   const g = c.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 512);
-  gr.addColorStop(0, '#2a1454'); gr.addColorStop(0.55, '#7a2d6b'); gr.addColorStop(1, '#f08a3c');
+  gr.addColorStop(0, '#0e0809'); gr.addColorStop(0.6, '#3a1418'); gr.addColorStop(1, '#a8501c');
   g.fillStyle = gr; g.fillRect(0, 0, 16, 512);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; scene.background = t;
 }
-scene.fog = new THREE.Fog(0x6a2a66, 14, 30);
+scene.fog = new THREE.Fog(0x2a1214, 14, 30);
 
 const camera = new THREE.PerspectiveCamera(35, innerWidth / innerHeight, 0.1, 100);
 camera.position.set(0, 2.2, 9.5);
@@ -57,18 +57,25 @@ controls.enableDamping = true;
 controls.minDistance = 4; controls.maxDistance = 16;
 
 // ---------- lights ----------
-scene.add(new THREE.HemisphereLight(0xffe2c4, 0x3a1a5a, 0.7));
+scene.add(new THREE.HemisphereLight(0xffe2c4, 0x2a1014, 0.7));
 const key = new THREE.DirectionalLight(0xfff1dc, 2.6);
 key.position.set(4, 7, 5); key.castShadow = true;
 key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -0.0004; key.shadow.normalBias = 0.02;
 Object.assign(key.shadow.camera, { left: -4, right: 4, top: 7, bottom: -2, near: 1, far: 20 });
 scene.add(key);
-const rimL = new THREE.DirectionalLight(0x52d6ff, 1.6); rimL.position.set(-5, 4, -4); scene.add(rimL);
-const rimR = new THREE.DirectionalLight(0xff4fa0, 1.3); rimR.position.set(5, 3, -5); scene.add(rimR);
+const rimL = new THREE.DirectionalLight(0xffc27a, 1.4); rimL.position.set(-5, 4, -4); scene.add(rimL);
+const rimR = new THREE.DirectionalLight(0xff6a3a, 1.2); rimR.position.set(5, 3, -5); scene.add(rimR);
 const fill = new THREE.PointLight(0xffb060, 8, 12); fill.position.set(-3, 1, 4); scene.add(fill);
 
 // ---------- helpers ----------
-const PALETTE = ['#e6194b', '#ffcc00', '#00a86b', '#1e6fff', '#ff6a00', '#c2185b', '#00c2d1', '#7b2ff7', '#ffffff'];
+// Paleta baseada nos acervos: veludo vermelho, verde e preto; bordado em paetê/miçanga
+// prata, vermelho e dourado; careta em esmalte sintético preto com detalhes brancos,
+// e recortes em laranja, amarelo e vermelho.
+const C = {
+  velvetRed: '#7d0a12', velvetGreen: '#0c4a2a', velvetBlack: '#0d0a0c',
+  gold: '#d9a63a', silver: '#d8dde3', sequinRed: '#c8102e',
+  enamelBlack: 0x0b0a0a, enamelWhite: 0xf3efe4, orange: 0xe8641b, yellow: 0xf2b705, red: 0xc1121f
+};
 function canvasTex(w, h, draw, repeat) {
   const c = document.createElement('canvas'); c.width = w; c.height = h;
   draw(c.getContext('2d'), w, h);
@@ -78,323 +85,277 @@ function canvasTex(w, h, draw, repeat) {
   if (repeat) t.repeat.set(...repeat);
   return t;
 }
-const rand = (() => { let s = 7; return () => (s = (s * 16807) % 2147483647) / 2147483647; })();
+const rand = (() => { let s = 11; return () => (s = (s * 16807) % 2147483647) / 2147483647; })();
 
-// Embroidered "bata" fabric: horizontal bands with zigzags, flowers and sequins
-const bataTex = canvasTex(1024, 1024, (g, w, h) => {
-  const bands = ['#b0123a', '#1d3fae', '#0b8a5a', '#5a1a9e', '#d9480f', '#0f7d8c', '#a3115f'];
-  const bh = h / bands.length;
-  bands.forEach((col, i) => {
-    const y = i * bh;
-    g.fillStyle = col; g.fillRect(0, y, w, bh);
-    // fabric noise
-    for (let k = 0; k < 900; k++) { g.fillStyle = `rgba(0,0,0,${rand() * 0.08})`; g.fillRect(rand() * w, y + rand() * bh, 2, 2); }
-    // gold braid lines
-    g.fillStyle = '#f5c542'; g.fillRect(0, y, w, 6); g.fillRect(0, y + bh - 6, w, 6);
-    // zigzag
-    g.strokeStyle = PALETTE[(i + 1) % 8]; g.lineWidth = 7; g.beginPath();
-    for (let x = 0; x <= w; x += 32) g.lineTo(x, y + 22 + ((x / 32) % 2) * 18);
-    g.stroke();
-    // flowers / mandalas
-    for (let x = 40; x < w; x += 128) {
-      const cx = x + (i % 2) * 64, cy = y + bh * 0.62;
-      for (let p = 0; p < 8; p++) {
-        const a = p / 8 * Math.PI * 2;
-        g.fillStyle = PALETTE[(i + p) % 9];
-        g.beginPath(); g.ellipse(cx + Math.cos(a) * 18, cy + Math.sin(a) * 18, 13, 7, a, 0, Math.PI * 2); g.fill();
+// sequins: little discs with a highlight, used to "paint" embroidery motifs
+function sequin(g, x, y, r, col) {
+  g.fillStyle = col; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+  g.fillStyle = 'rgba(255,255,255,0.55)'; g.beginPath(); g.arc(x - r * 0.3, y - r * 0.3, r * 0.35, 0, 7); g.fill();
+  g.strokeStyle = 'rgba(0,0,0,0.35)'; g.lineWidth = 1; g.beginPath(); g.arc(x, y, r, 0, 7); g.stroke();
+}
+function sequinPath(g, pts, col, r = 5, step = 9) {
+  for (let i = 0; i < pts.length - 1; i++) {
+    const [x0, y0] = pts[i], [x1, y1] = pts[i + 1], d = Math.hypot(x1 - x0, y1 - y0);
+    for (let s = 0; s < d; s += step) sequin(g, x0 + (x1 - x0) * s / d, y0 + (y1 - y0) * s / d, r, col);
+  }
+}
+function sequinFill(g, inside, x0, y0, x1, y1, col, r = 5) {
+  for (let y = y0; y < y1; y += r * 1.7) for (let x = x0 + ((y / (r * 1.7)) % 2) * r; x < x1; x += r * 1.9)
+    if (inside(x, y)) sequin(g, x, y, r, col);
+}
+function velvet(g, x, y, w, h, base) {
+  g.fillStyle = base; g.fillRect(x, y, w, h);
+  for (let k = 0; k < w * h / 60; k++) { g.fillStyle = `rgba(${rand() > 0.5 ? '255,255,255' : '0,0,0'},${rand() * 0.05})`; g.fillRect(x + rand() * w, y + rand() * h, 2, 2); }
+}
+
+// Bata: 4 painéis (frente, lado, costas, lado) em veludo, bordados com paetês.
+const bataTex = canvasTex(2048, 1024, (g, W, H) => {
+  const pw = W / 4;
+  const bases = [C.velvetRed, C.velvetGreen, C.velvetBlack, C.velvetGreen];
+  for (let p = 0; p < 4; p++) {
+    const x0 = p * pw, cx = x0 + pw / 2;
+    velvet(g, x0, 0, pw, H, bases[p]);
+    // borders of sequins
+    sequinPath(g, [[x0 + 8, 0], [x0 + 8, H]], C.gold, 6, 10);
+    sequinPath(g, [[x0 + pw - 8, 0], [x0 + pw - 8, H]], C.gold, 6, 10);
+    sequinPath(g, [[x0, H - 40], [x0 + pw, H - 40]], C.silver, 7, 11);
+    sequinPath(g, [[x0, H - 62], [x0 + pw, H - 62]], C.sequinRed, 6, 10);
+    // scallop band near the hem
+    for (let i = 0; i < 6; i++) {
+      const sx = x0 + 20 + i * (pw - 40) / 6, sw = (pw - 40) / 6, pts = [];
+      for (let a = 0; a <= 12; a++) pts.push([sx + sw * a / 12, H - 80 - Math.sin(a / 12 * Math.PI) * 40]);
+      sequinPath(g, pts, C.gold, 5, 8);
+    }
+    // all-over small embroidered flowers (bordado cobrindo todo o tecido)
+    for (let y = 40; y < H - 120; y += 58) for (let x = x0 + 34 + ((y / 58) % 2) * 26; x < x0 + pw - 30; x += 52) {
+      const c1 = p === 0 ? C.gold : (p === 2 ? C.sequinRed : C.gold);
+      for (let k = 0; k < 5; k++) { const a = k / 5 * Math.PI * 2; sequin(g, x + Math.cos(a) * 7, y + Math.sin(a) * 7, 3.4, c1); }
+      sequin(g, x, y, 3, C.silver);
+    }
+    if (p === 0) {
+      // front: church (igreja) under a radiant sun – common devotional motif
+      const gy = H * 0.72;
+      sequinFill(g, (x, y) => x > cx - 120 && x < cx + 120 && y > gy - 150 && y < gy, cx - 120, gy - 150, cx + 120, gy, C.silver, 6);
+      sequinFill(g, (x, y) => y > gy - 150 - (120 - Math.abs(x - cx)) * 0.8 && y < gy - 150, cx - 120, gy - 250, cx + 120, gy - 150, C.sequinRed, 6);
+      sequinFill(g, (x, y) => Math.abs(x - cx) < 38 && y > gy - 330 && y < gy - 240, cx - 40, gy - 330, cx + 40, gy - 240, C.silver, 5);
+      sequinPath(g, [[cx, gy - 420], [cx, gy - 330]], C.gold, 6, 8);
+      sequinPath(g, [[cx - 30, gy - 390], [cx + 30, gy - 390]], C.gold, 6, 8);
+      sequinFill(g, (x, y) => Math.abs(x - cx) < 34 && y > gy - 90 && y < gy, cx - 40, gy - 90, cx + 40, gy, C.velvetBlack, 6);
+      [-75, 75].forEach(o => sequinFill(g, (x, y) => Math.hypot(x - cx - o, y - gy + 105) < 18, cx + o - 20, gy - 125, cx + o + 20, gy - 85, C.gold, 4));
+      // sun
+      const sy = 170;
+      sequinFill(g, (x, y) => Math.hypot(x - cx, y - sy) < 60, cx - 60, sy - 60, cx + 60, sy + 60, C.gold, 6);
+      for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2;
+        sequinPath(g, [[cx + Math.cos(a) * 75, sy + Math.sin(a) * 75], [cx + Math.cos(a) * 125, sy + Math.sin(a) * 125]], i % 2 ? C.sequinRed : C.gold, 5, 9); }
+    } else {
+      // sides/back: stars, leaves and a big flower (natureza)
+      const fy = H * 0.42;
+      for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2;
+        sequinFill(g, (x, y) => Math.hypot(x - cx - Math.cos(a) * 70, y - fy - Math.sin(a) * 70) < 34, cx - 140, fy - 140, cx + 140, fy + 140, i % 2 ? C.sequinRed : C.silver, 5); }
+      sequinFill(g, (x, y) => Math.hypot(x - cx, y - fy) < 36, cx - 40, fy - 40, cx + 40, fy + 40, C.gold, 6);
+      const vine = []; for (let y = 60; y < H - 120; y += 12) vine.push([cx + Math.sin(y / 60) * (pw * 0.32), y]);
+      sequinPath(g, vine, C.gold, 4, 8);
+      for (let y = 100; y < H - 140; y += 90) {
+        const lx = cx + Math.sin(y / 60) * (pw * 0.32);
+        sequinFill(g, (x, yy) => ((x - lx - 30) / 30) ** 2 + ((yy - y) / 13) ** 2 < 1, lx, y - 14, lx + 62, y + 14, C.silver, 4);
       }
-      g.fillStyle = '#ffe066'; g.beginPath(); g.arc(cx, cy, 9, 0, Math.PI * 2); g.fill();
+      for (let k = 0; k < 18; k++) sequin(g, x0 + 30 + rand() * (pw - 60), 40 + rand() * (H - 160), 6, rand() > 0.5 ? C.gold : C.silver);
     }
-    // sequins
-    for (let k = 0; k < 120; k++) {
-      g.fillStyle = rand() > 0.5 ? '#fff3b0' : '#c9f6ff';
-      g.beginPath(); g.arc(rand() * w, y + 10 + rand() * (bh - 20), 2.5 + rand() * 2, 0, Math.PI * 2); g.fill();
-    }
-  });
-}, [3, 1]);
-// sparkle map: rough everywhere except sequins
-const bataRough = canvasTex(512, 512, (g, w, h) => {
-  g.fillStyle = '#c8c8c8'; g.fillRect(0, 0, w, h);
-  for (let k = 0; k < 1500; k++) { g.fillStyle = '#202020'; g.beginPath(); g.arc(rand() * w, rand() * h, 1.6, 0, 7); g.fill(); }
-}, [3, 1]);
+  }
+});
+// roughness map: sequins shiny, velvet matte (derived from the color texture)
+const bataRough = canvasTex(2048, 1024, (g, W, H) => {
+  g.drawImage(bataTex.image, 0, 0);
+  const d = g.getImageData(0, 0, W, H), a = d.data;
+  for (let i = 0; i < a.length; i += 4) { const l = Math.max(a[i], a[i + 1], a[i + 2]); const v = l > 120 ? 40 : 235; a[i] = a[i + 1] = a[i + 2] = v; }
+  g.putImageData(d, 0, 0);
+});
 bataRough.colorSpace = THREE.NoColorSpace;
-
+const bataMetal = bataRough.clone(); // sequins metallic where rough is low
+{
+  const c = document.createElement('canvas'); c.width = 2048; c.height = 1024; const g = c.getContext('2d');
+  g.drawImage(bataRough.image, 0, 0); g.globalCompositeOperation = 'difference'; g.fillStyle = '#fff'; g.fillRect(0, 0, 2048, 1024);
+  bataMetal.image = c; bataMetal.needsUpdate = true;
+}
 const bataMat = new THREE.MeshPhysicalMaterial({
-  map: bataTex, roughnessMap: bataRough, roughness: 1, metalness: 0.15,
-  sheen: 1, sheenColor: new THREE.Color(0xffd0f0), sheenRoughness: 0.4, clearcoat: 0.1
+  map: bataTex, roughnessMap: bataRough, roughness: 1, metalnessMap: bataMetal, metalness: 0.9,
+  sheen: 1, sheenColor: new THREE.Color(0x8a3038), sheenRoughness: 0.85, side: THREE.DoubleSide
 });
 
 const mat = (color, o = {}) => new THREE.MeshPhysicalMaterial({ color, roughness: 0.45, metalness: 0, clearcoat: 0.35, clearcoatRoughness: 0.3, ...o });
 const shadowAll = (obj) => obj.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });
+const goldMat = mat(0xd9a63a, { metalness: 1, roughness: 0.28 });
 
-// ---------- turntable ----------
+// ---------- turntable (madeira escura + dourado) ----------
 const stage = new THREE.Group(); scene.add(stage);
-const baseMat = mat(0x24123d, { roughness: 0.35, clearcoat: 0.8 });
+const woodTex = canvasTex(1024, 1024, (g, w, h) => {
+  g.fillStyle = '#3a1f12'; g.fillRect(0, 0, w, h);
+  for (let r = 4; r < w / 2; r += 3 + rand() * 6) { g.strokeStyle = `rgba(${rand() > 0.5 ? '20,8,4' : '90,50,25'},0.35)`; g.lineWidth = 1 + rand() * 2;
+    g.beginPath(); g.ellipse(w / 2, h / 2, r, r * (0.98 + rand() * 0.04), 0, 0, 7); g.stroke(); }
+  g.strokeStyle = '#d9a63a'; g.lineWidth = 8; g.beginPath(); g.arc(w / 2, h / 2, w * 0.47, 0, 7); g.stroke();
+  for (let i = 0; i < 64; i++) { const a = i / 64 * Math.PI * 2; sequin(g, w / 2 + Math.cos(a) * w * 0.44, h / 2 + Math.sin(a) * w * 0.44, 7, i % 2 ? C.gold : C.sequinRed); }
+});
+const baseMat = mat(0x140c10, { roughness: 0.35, clearcoat: 0.8 });
 const base = new THREE.Mesh(new THREE.CylinderGeometry(2.7, 2.9, 0.35, 96), baseMat);
 base.position.y = 0.175; base.receiveShadow = true; stage.add(base);
-const rim = new THREE.Mesh(new THREE.TorusGeometry(2.72, 0.05, 16, 128), mat(0xf5c542, { metalness: 1, roughness: 0.25 }));
+const rim = new THREE.Mesh(new THREE.TorusGeometry(2.72, 0.05, 16, 128), goldMat);
 rim.rotation.x = Math.PI / 2; rim.position.y = 0.35; stage.add(rim);
-
 const turntable = new THREE.Group(); turntable.position.y = 0.35; stage.add(turntable);
-const topTex = canvasTex(1024, 1024, (g, w, h) => {
-  const cx = w / 2, cy = h / 2, n = 24;
-  for (let i = 0; i < n; i++) {
-    g.fillStyle = PALETTE[i % 8]; g.beginPath(); g.moveTo(cx, cy);
-    g.arc(cx, cy, w / 2, i / n * Math.PI * 2, (i + 1) / n * Math.PI * 2); g.fill();
-  }
-  g.fillStyle = '#2a1454'; g.beginPath(); g.arc(cx, cy, w * 0.36, 0, 7); g.fill();
-  g.strokeStyle = '#f5c542'; g.lineWidth = 10;
-  [0.36, 0.42, 0.49].forEach(r => { g.beginPath(); g.arc(cx, cy, w * r, 0, 7); g.stroke(); });
-  for (let i = 0; i < 48; i++) { const a = i / 48 * Math.PI * 2; g.fillStyle = '#ffe9a8';
-    g.beginPath(); g.arc(cx + Math.cos(a) * w * 0.39, cy + Math.sin(a) * w * 0.39, 6, 0, 7); g.fill(); }
-});
 const top = new THREE.Mesh(new THREE.CylinderGeometry(2.45, 2.45, 0.14, 96),
-  [mat(0xf5c542, { metalness: 1, roughness: 0.3 }), new THREE.MeshPhysicalMaterial({ map: topTex, roughness: 0.4, clearcoat: 1 }), baseMat]);
+  [goldMat, new THREE.MeshPhysicalMaterial({ map: woodTex, roughness: 0.45, clearcoat: 1, clearcoatRoughness: 0.2 }), baseMat]);
 top.position.y = 0.07; top.receiveShadow = true; turntable.add(top);
-
-// floor
-const floor = new THREE.Mesh(new THREE.CircleGeometry(30, 64), new THREE.MeshStandardMaterial({ color: 0x3b1d4f, roughness: 0.9 }));
+const floor = new THREE.Mesh(new THREE.CircleGeometry(30, 64), new THREE.MeshStandardMaterial({ color: 0x1c1216, roughness: 0.9 }));
 floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
 
 // ---------- character ----------
 const caz = new THREE.Group(); caz.position.y = 0.14; turntable.add(caz);
 
-// shoes + legs (only shoes and a bit of trouser show below the bata)
-const shoeMat = mat(0x1a1a1a, { roughness: 0.3, clearcoat: 0.9 });
-const pantMat = mat(0xf2efe6, { roughness: 0.8, clearcoat: 0 });
-[-0.28, 0.28].forEach(x => {
-  const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 1.1, 20), pantMat);
-  leg.position.set(x, 0.62, 0); caz.add(leg);
-  const shoe = new THREE.Mesh(new THREE.SphereGeometry(0.2, 24, 16), shoeMat);
-  shoe.scale.set(0.9, 0.55, 1.5); shoe.position.set(x, 0.1, 0.1); caz.add(shoe);
+const shoeMat = mat(0x111111, { roughness: 0.3, clearcoat: 0.9 });
+const pantMat = mat(0x1a1416, { roughness: 0.85, clearcoat: 0 });
+[-0.24, 0.24].forEach(x => {
+  const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 1.0, 20), pantMat);
+  leg.position.set(x, 0.55, 0); caz.add(leg);
+  const shoe = new THREE.Mesh(new THREE.SphereGeometry(0.18, 24, 16), shoeMat);
+  shoe.scale.set(0.9, 0.55, 1.5); shoe.position.set(x, 0.09, 0.08); caz.add(shoe);
 });
 
-// bata: big bell-shaped tunic built with a lathe
+// Bata: túnica longa e larga, formato triangular. O cofo (aro de palha no quadril)
+// abre a veste na altura do quadril; dali o veludo cai pesado até perto do joelho.
 const bataProfile = [
-  [0.0, 1.0], [0.82, 1.0], [0.88, 1.1], [0.86, 1.4], [0.78, 1.9], [0.7, 2.4],
-  [0.66, 2.8], [0.58, 3.1], [0.42, 3.3], [0.28, 3.38], [0.0, 3.4]
+  [0.0, 0.95], [0.9, 0.95], [0.95, 1.02], [0.96, 1.25], [0.97, 1.6], [0.99, 1.85],
+  [0.92, 1.98], [0.82, 2.3], [0.62, 2.7], [0.5, 3.05], [0.36, 3.3], [0.22, 3.4], [0.0, 3.42]
 ].map(([r, y]) => new THREE.Vector2(r, y));
-const bataGeo = new THREE.LatheGeometry(bataProfile, 96);
-// wobble the hem/body a little so it looks like soft heavy fabric
-{
+const bataGeo = new THREE.LatheGeometry(bataProfile, 128, -Math.PI / 4, Math.PI * 2);
+{ // heavy velvet folds below the cofo ring + slight front/back flattening
   const p = bataGeo.attributes.position, v = new THREE.Vector3();
   for (let i = 0; i < p.count; i++) {
     v.fromBufferAttribute(p, i);
     const a = Math.atan2(v.z, v.x), r = Math.hypot(v.x, v.z);
-    const fold = 1 + 0.035 * Math.sin(a * 14) * THREE.MathUtils.smoothstep(2.2 - v.y, 0, 1.4);
-    p.setXYZ(i, Math.cos(a) * r * fold, v.y, Math.sin(a) * r * fold * 0.92);
+    const k = THREE.MathUtils.smoothstep(1.95 - v.y, 0, 0.9);
+    const fold = 1 + 0.045 * Math.sin(a * 16) * k;
+    const back = v.z < 0 ? 1 + 0.12 * THREE.MathUtils.smoothstep(v.y, 1.3, 1.9) * (1 - THREE.MathUtils.smoothstep(v.y, 2.0, 2.6)) : 1; // cofo pushes out the rear
+    p.setXYZ(i, Math.cos(a) * r * fold, v.y, Math.sin(a) * r * fold * 0.86 * back);
   }
   bataGeo.computeVertexNormals();
 }
 const bata = new THREE.Mesh(bataGeo, bataMat); caz.add(bata);
-
-// the "cofo" hump on the back (padded straw basket under the bata)
-const hump = new THREE.Mesh(new THREE.SphereGeometry(1, 64, 48), bataMat);
-hump.scale.set(0.6, 0.75, 0.5); hump.position.set(0, 2.0, -0.42); caz.add(hump);
-
-// colorful ribbon fringe around the hem
+// gold braided edge at hem and at the cofo line
+[[0.97, 0.91], [1.96, 0.97]].forEach(([y, r]) => {
+  const t = new THREE.Mesh(new THREE.TorusGeometry(r, 0.035, 10, 128), goldMat);
+  t.rotation.x = Math.PI / 2; t.scale.set(1, 0.86, 1); t.position.y = y; caz.add(t);
+});
+// franja dourada na barra
 {
-  const ribbonGeo = new THREE.BoxGeometry(0.06, 0.32, 0.012);
-  const n = 140;
-  const ribbons = new THREE.InstancedMesh(ribbonGeo, new THREE.MeshPhysicalMaterial({ roughness: 0.35, sheen: 1, clearcoat: 0.4 }), n);
-  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), col = new THREE.Color();
-  for (let i = 0; i < n; i++) {
-    const a = i / n * Math.PI * 2, r = 0.8 * (1 + 0.035 * Math.sin(a * 14));
-    q.setFromEuler(new THREE.Euler(0.12 * Math.sin(i), -a + Math.PI / 2, 0.15 * Math.cos(i * 3)));
-    m4.compose(new THREE.Vector3(Math.cos(a) * r, 0.88, Math.sin(a) * r * 0.92 + 0.0), q, new THREE.Vector3(1, 1.0 + rand() * 0.5, 1));
-    ribbons.setMatrixAt(i, m4); ribbons.setColorAt(i, col.set(PALETTE[i % 8]));
-  }
-  caz.add(ribbons);
-  // gold trim at hem and a second fringe band at the waist
-  const trim = new THREE.Mesh(new THREE.TorusGeometry(1.0, 0.035, 12, 128), mat(0xf5c542, { metalness: 1, roughness: 0.25 }));
-  trim.rotation.x = Math.PI / 2; trim.scale.set(0.84, 0.77, 1); trim.position.y = 1.04; caz.add(trim);
+  const n = 180, fr = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.012, 0.012, 0.22, 5), goldMat, n);
+  const m4 = new THREE.Matrix4();
+  for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2;
+    m4.makeTranslation(Math.cos(a) * 0.91, 0.85, Math.sin(a) * 0.91 * 0.86); fr.setMatrixAt(i, m4); }
+  caz.add(fr);
 }
 
-// mirror / sequin medallions sewn on the front and back
-{
-  const mirrorMat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, metalness: 1, roughness: 0.05 });
-  const frameMat = mat(0xffcc00, { metalness: 0.9, roughness: 0.3 });
-  [[0, 2.45, 0.66, 0.15], [-0.4, 1.7, 0.74, 0.1], [0.4, 1.7, 0.74, 0.1], [0, 2.0, -0.68, 0.16]].forEach(([x, y, z, s]) => {
-    const g = new THREE.Group();
-    const m = new THREE.Mesh(new THREE.CircleGeometry(s, 32), mirrorMat);
-    const f = new THREE.Mesh(new THREE.TorusGeometry(s, s * 0.18, 12, 40), frameMat);
-    g.add(m, f);
-    for (let i = 0; i < 12; i++) {
-      const a = i / 12 * Math.PI * 2, petal = new THREE.Mesh(new THREE.SphereGeometry(s * 0.28, 12, 8), mat(PALETTE[i % 8]));
-      petal.scale.set(1, 0.5, 0.3); petal.position.set(Math.cos(a) * s * 1.45, Math.sin(a) * s * 1.45, 0); petal.rotation.z = a; g.add(petal);
-    }
-    g.position.set(x, y, z); g.lookAt(x * 3, y, z * 3); caz.add(g);
-  });
-}
-
-// arms (wide sleeves) + gloved hands
-const gloveMat = mat(0xf7f3ea, { roughness: 0.7, clearcoat: 0, sheen: 1, sheenColor: new THREE.Color(0xffffff) });
+// braços com mangas compridas de veludo
+const gloveMat = mat(0x0e0c0c, { roughness: 0.6, clearcoat: 0.2 });
 function arm(side) {
-  const g = new THREE.Group(); g.position.set(side * 0.56, 3.05, 0.05); caz.add(g);
-  const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.26, 1.15, 24, 1, true), bataMat);
-  sleeve.material = bataMat; sleeve.position.y = -0.55; g.add(sleeve);
-  const cuff = new THREE.Mesh(new THREE.TorusGeometry(0.25, 0.04, 10, 32), mat(0xf5c542, { metalness: 1, roughness: 0.3 }));
-  cuff.rotation.x = Math.PI / 2; cuff.position.y = -1.12; g.add(cuff);
-  const hand = new THREE.Mesh(new THREE.SphereGeometry(0.15, 24, 16), gloveMat);
-  hand.scale.set(0.9, 1.15, 0.75); hand.position.y = -1.25; g.add(hand);
-  const thumb = new THREE.Mesh(new THREE.CapsuleGeometry(0.045, 0.1, 6, 12), gloveMat);
-  thumb.position.set(-side * 0.1, -1.2, 0.07); thumb.rotation.z = side * 0.8; g.add(thumb);
-  g.rotation.z = side * 0.28; g.rotation.x = -0.3;
+  const g = new THREE.Group(); g.position.set(side * 0.5, 3.1, 0.02); caz.add(g);
+  const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.27, 1.25, 28, 1, true), bataMat);
+  sleeve.position.y = -0.6; g.add(sleeve);
+  const cuff = new THREE.Mesh(new THREE.TorusGeometry(0.265, 0.03, 10, 32), goldMat);
+  cuff.rotation.x = Math.PI / 2; cuff.position.y = -1.22; g.add(cuff);
+  const hand = new THREE.Mesh(new THREE.SphereGeometry(0.13, 24, 16), gloveMat);
+  hand.scale.set(0.85, 1.15, 0.7); hand.position.y = -1.33; g.add(hand);
+  g.rotation.z = side * 0.24; g.rotation.x = -0.25;
   return g;
 }
 const armL = arm(-1), armR = arm(1);
-
-// chocalho (bell/rattle) in the right hand
+// chocalho de metal na mão
 {
   const ch = new THREE.Group();
-  const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.4, 12), mat(0x7a4a22, { roughness: 0.6 }));
-  handle.position.y = -0.05; ch.add(handle);
-  const bell = new THREE.Mesh(new THREE.LatheGeometry([[0.0, 0], [0.18, 0.02], [0.17, 0.08], [0.11, 0.22], [0.06, 0.3], [0.0, 0.31]].map(([x, y]) => new THREE.Vector2(x, y)), 40),
-    mat(0xe8b23a, { metalness: 1, roughness: 0.22, side: THREE.DoubleSide }));
-  bell.rotation.x = Math.PI; bell.position.y = -0.18; ch.add(bell);
-  const ribbon = new THREE.Mesh(new THREE.PlaneGeometry(0.05, 0.4), mat(0xe6194b, { side: THREE.DoubleSide }));
-  ribbon.position.set(0.05, 0.25, 0); ch.add(ribbon);
-  ch.position.set(0, -1.32, 0.05); ch.rotation.z = -0.5; armR.add(ch);
+  const bell = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.16, 0.3, 4, 1, true), mat(0x9a9a92, { metalness: 1, roughness: 0.35, side: THREE.DoubleSide }));
+  bell.rotation.y = Math.PI / 4; ch.add(bell);
+  const loop = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.015, 8, 20), goldMat); loop.position.y = 0.18; ch.add(loop);
+  ch.position.set(0, -1.52, 0.04); armR.add(ch);
 }
 
-// ---------- the careta (mask / head) ----------
-const head = new THREE.Group(); head.position.set(0, 3.42, 0.05); caz.add(head);
+// ---------- careta: madeira esculpida, esmalte preto, detalhes brancos ----------
+const head = new THREE.Group(); head.position.set(0, 3.38, 0.04); caz.add(head);
+const black = mat(C.enamelBlack, { roughness: 0.18, clearcoat: 1, clearcoatRoughness: 0.08 });
+const white = mat(C.enamelWhite, { roughness: 0.25, clearcoat: 1 });
+const red = mat(C.red, { roughness: 0.25, clearcoat: 1 });
+const orange = mat(C.orange, { roughness: 0.25, clearcoat: 1 });
+const yellow = mat(C.yellow, { roughness: 0.25, clearcoat: 1 });
 
-const woodRed = mat(0xc4161c, { roughness: 0.32, clearcoat: 0.9, clearcoatRoughness: 0.15 });
-const woodBlack = mat(0x161016, { roughness: 0.3, clearcoat: 0.9 });
-const white = mat(0xfaf6ea, { roughness: 0.3, clearcoat: 0.8 });
-const yellow = mat(0xffc21a, { roughness: 0.35, clearcoat: 0.8 });
-const green = mat(0x0aa36b, { roughness: 0.35, clearcoat: 0.8 });
-const blue = mat(0x1e6fff, { roughness: 0.35, clearcoat: 0.8 });
+// gola de veludo bordada
+const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.5, 0.18, 40), bataMat); collar.position.y = 0.02; head.add(collar);
+const collarTrim = new THREE.Mesh(new THREE.TorusGeometry(0.5, 0.03, 8, 48), goldMat); collarTrim.rotation.x = Math.PI / 2; collarTrim.position.y = -0.06; head.add(collarTrim);
 
-// neck ruff of paper strips
-{
-  const n = 70, strip = new THREE.InstancedMesh(new THREE.BoxGeometry(0.07, 0.36, 0.01), new THREE.MeshPhysicalMaterial({ roughness: 0.5, sheen: 0.6 }), n);
-  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), c = new THREE.Color();
-  for (let i = 0; i < n; i++) {
-    const a = i / n * Math.PI * 2;
-    q.setFromEuler(new THREE.Euler(0, -a + Math.PI / 2, 0)).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0.9, 0, 0)));
-    m4.compose(new THREE.Vector3(Math.cos(a) * 0.48, 0.0, Math.sin(a) * 0.48), q, new THREE.Vector3(1, 1, 1));
-    strip.setMatrixAt(i, m4); strip.setColorAt(i, c.set(PALETTE[(i * 3) % 9]));
-  }
-  head.add(strip);
-}
-
-// skull: elongated, slightly bulbous wooden form
-const skull = new THREE.Mesh(new THREE.SphereGeometry(0.55, 64, 48), woodRed);
-skull.scale.set(0.85, 1.35, 0.85); skull.position.y = 0.68; head.add(skull);
-
-// snout (animal-like, the classic long careta muzzle)
-const snout = new THREE.Mesh(new THREE.SphereGeometry(0.4, 48, 32), woodRed);
-snout.scale.set(0.85, 0.7, 1.15); snout.position.set(0, 0.32, 0.45); head.add(snout);
-const noseTip = new THREE.Mesh(new THREE.SphereGeometry(0.2, 32, 24), woodBlack);
-noseTip.scale.set(1.25, 0.8, 0.8); noseTip.position.set(0, 0.42, 0.86); head.add(noseTip);
-[-0.08, 0.08].forEach(x => {
-  const nostril = new THREE.Mesh(new THREE.SphereGeometry(0.05, 16, 12), mat(0x000000));
-  nostril.position.set(x, 0.38, 1.0); nostril.scale.set(1, 0.7, 0.5); head.add(nostril);
+// cabeça alongada + focinho longo (formato animalesco)
+const skull = new THREE.Mesh(new THREE.SphereGeometry(0.5, 64, 48), black);
+skull.scale.set(0.9, 1.15, 0.95); skull.position.y = 0.6; head.add(skull);
+const snoutGeo = new THREE.CylinderGeometry(0.2, 0.34, 0.85, 40, 8);
+snoutGeo.rotateX(Math.PI / 2);
+const snout = new THREE.Mesh(snoutGeo, black); snout.position.set(0, 0.42, 0.62); snout.rotation.x = 0.18; head.add(snout);
+const muzzle = new THREE.Mesh(new THREE.SphereGeometry(0.22, 32, 24), black); muzzle.scale.set(1.05, 0.9, 0.8); muzzle.position.set(0, 0.34, 1.04); head.add(muzzle);
+[-0.08, 0.08].forEach(x => { const n = new THREE.Mesh(new THREE.SphereGeometry(0.045, 16, 12), red); n.scale.z = 0.5; n.position.set(x, 0.4, 1.2); head.add(n); });
+// boca aberta com dentes brancos
+const jawGap = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.06, 0.6), mat(0x5a0a10)); jawGap.position.set(0, 0.22, 0.78); jawGap.rotation.x = 0.18; head.add(jawGap);
+for (let i = 0; i < 6; i++) [-1, 1].forEach(s => {
+  const t = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.09, 6), white);
+  t.position.set(s * 0.16, 0.22 + s * 0.03, 0.55 + i * 0.09); t.rotation.x = s > 0 ? Math.PI : 0; head.add(t);
 });
-
-// wide grin with teeth
+// recortes pintados: faces/bochechas em laranja/amarelo/vermelho, sobrancelhas brancas
+[-1, 1].forEach(s => {
+  const cheek = new THREE.Mesh(new THREE.CircleGeometry(0.13, 24), orange); cheek.position.set(s * 0.33, 0.42, 0.33); cheek.lookAt(s * 3, 0.42, 2.5); head.add(cheek);
+  const dot = new THREE.Mesh(new THREE.CircleGeometry(0.06, 20), yellow); dot.position.set(s * 0.335, 0.42, 0.336); dot.lookAt(s * 3, 0.42, 2.6); head.add(dot);
+  // olho: branco com pupila preta e aro vermelho
+  const eg = new THREE.Group(); eg.position.set(s * 0.22, 0.75, 0.38);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.025, 12, 32), red); eg.add(ring);
+  const ball = new THREE.Mesh(new THREE.SphereGeometry(0.1, 24, 16), white); ball.scale.z = 0.6; eg.add(ball);
+  const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.045, 16, 12), black); pupil.scale.z = 0.4; pupil.position.z = 0.06; eg.add(pupil);
+  eg.lookAt(s * 1.5, 0.9, 3); head.add(eg);
+  const brow = new THREE.Mesh(new THREE.CapsuleGeometry(0.03, 0.24, 6, 12), white);
+  brow.position.set(s * 0.22, 0.93, 0.36); brow.rotation.set(0, s * 0.4, Math.PI / 2 + s * -0.45); head.add(brow);
+  // orelhas recortadas
+  const ear = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.42, 4), red); ear.scale.z = 0.3;
+  ear.position.set(s * 0.48, 1.02, -0.02); ear.rotation.z = s * -0.75; head.add(ear);
+  // listras brancas no focinho
+  const stripe = new THREE.Mesh(new THREE.CapsuleGeometry(0.018, 0.5, 4, 8), white);
+  stripe.position.set(s * 0.12, 0.58, 0.7); stripe.rotation.x = Math.PI / 2 + 0.25; head.add(stripe);
+});
+// crista/torre recortada no topo, em leque, nas cores dos recortes
 {
-  const mouth = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.05, 12, 48, Math.PI), woodBlack);
-  mouth.rotation.set(0.15, 0, Math.PI); mouth.scale.set(1, 0.6, 1); mouth.position.set(0, 0.2, 0.66); head.add(mouth);
+  const cols = [red, orange, yellow, orange, red];
+  for (let i = 0; i < 5; i++) {
+    const a = (i - 2) * 0.32;
+    const fin = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.75, 3), cols[i]); fin.scale.z = 0.25;
+    fin.position.set(Math.sin(a) * 0.32, 1.18 + Math.cos(a) * 0.3, -0.05); fin.rotation.z = -a; head.add(fin);
+  }
+  // fileira de miçangas/espelhinhos na testa
   for (let i = 0; i < 9; i++) {
-    const a = Math.PI * (0.12 + i * 0.095), tooth = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.09, 8), white);
-    tooth.position.set(Math.cos(a) * 0.3, 0.2 - Math.sin(a) * 0.17 + 0.05, 0.69 - Math.abs(Math.cos(a)) * 0.12);
-    tooth.rotation.x = Math.PI; head.add(tooth);
+    const a = (i - 4) * 0.17, m = new THREE.Mesh(new THREE.SphereGeometry(0.03, 12, 8), i % 2 ? goldMat : mat(0xffffff, { metalness: 1, roughness: 0.05 }));
+    m.position.set(Math.sin(a) * 0.42, 1.08, Math.cos(a) * 0.25); head.add(m);
   }
-  // tongue
-  const tongue = new THREE.Mesh(new THREE.SphereGeometry(0.1, 20, 12), mat(0xff5f8a, { clearcoat: 1 }));
-  tongue.scale.set(1.2, 0.35, 1.3); tongue.position.set(0.05, 0.05, 0.66); head.add(tongue);
 }
-
-// big bulging eyes with painted rings
-function eye(side) {
-  const g = new THREE.Group(); g.position.set(side * 0.27, 0.7, 0.42);
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.04, 16, 40), yellow); g.add(ring);
-  const ball = new THREE.Mesh(new THREE.SphereGeometry(0.14, 32, 24), white); ball.position.z = 0.03; g.add(ball);
-  const iris = new THREE.Mesh(new THREE.SphereGeometry(0.075, 24, 16), green); iris.scale.z = 0.5; iris.position.set(side * -0.01, 0, 0.14); g.add(iris);
-  const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.04, 16, 12), woodBlack); pupil.scale.z = 0.5; pupil.position.set(side * -0.01, 0, 0.17); g.add(pupil);
-  const glint = new THREE.Mesh(new THREE.SphereGeometry(0.014, 8, 8), new THREE.MeshBasicMaterial({ color: 0xffffff })); glint.position.set(0.025, 0.03, 0.185); g.add(glint);
-  const brow = new THREE.Mesh(new THREE.CapsuleGeometry(0.04, 0.22, 6, 12), woodBlack);
-  brow.rotation.z = Math.PI / 2 + side * 0.35; brow.position.set(side * 0.02, 0.2, 0.03); g.add(brow);
-  g.lookAt(side * 1.2, 0.8, 3); head.add(g);
-}
-eye(-1); eye(1);
-
-// painted decoration on the mask: dots + cheek swirls
-[[-0.45, 0.38, 0.2], [0.45, 0.38, 0.2]].forEach(([x, y, z], k) => {
-  const spot = new THREE.Mesh(new THREE.SphereGeometry(0.09, 20, 12), k ? blue : yellow);
-  spot.scale.set(1, 1, 0.35); spot.position.set(x, y, z); spot.lookAt(x * 4, y, z + 2); head.add(spot);
-});
-for (let i = 0; i < 7; i++) {
-  const a = -0.9 + i * 0.3, dot = new THREE.Mesh(new THREE.SphereGeometry(0.035, 12, 8), [yellow, white, blue, green][i % 4]);
-  dot.position.set(Math.sin(a) * 0.42, 1.12 + Math.cos(a) * 0.05, Math.cos(a) * 0.33); head.add(dot);
-}
-
-// ears
-[-1, 1].forEach(side => {
-  const ear = new THREE.Mesh(new THREE.SphereGeometry(0.2, 24, 16), woodRed);
-  ear.scale.set(0.35, 1, 0.6); ear.position.set(side * 0.5, 0.9, -0.05); ear.rotation.z = side * -0.7; head.add(ear);
-  const inner = new THREE.Mesh(new THREE.SphereGeometry(0.13, 20, 12), yellow);
-  inner.scale.set(0.2, 0.85, 0.45); inner.position.set(side * 0.53, 0.91, 0.0); inner.rotation.z = side * -0.7; head.add(inner);
-});
-
-// curved horns
-[-1, 1].forEach(side => {
-  const curve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(side * 0.3, 1.2, 0.0), new THREE.Vector3(side * 0.62, 1.45, -0.02),
-    new THREE.Vector3(side * 0.78, 1.8, 0.1), new THREE.Vector3(side * 0.66, 2.1, 0.22)
-  ]);
-  const geo = new THREE.TubeGeometry(curve, 48, 0.09, 20);
-  const p = geo.attributes.position, v = new THREE.Vector3();
-  // taper the horn toward the tip
-  for (let i = 0; i < p.count; i++) {
-    const t = Math.floor(i / 21) / 48, c = curve.getPoint(t);
-    v.fromBufferAttribute(p, i).sub(c).multiplyScalar(1 - t * 0.85).add(c); p.setXYZ(i, v.x, v.y, v.z);
-  }
-  geo.computeVertexNormals();
-  const horn = new THREE.Mesh(geo, mat(0xf4e7c8, { roughness: 0.3, clearcoat: 1 })); head.add(horn);
-  // painted stripes on the horns
-  [0.25, 0.45, 0.65].forEach((t, k) => {
-    const band = new THREE.Mesh(new THREE.TorusGeometry(0.09 * (1 - t * 0.85) + 0.012, 0.02, 8, 24), [blue, green, woodRed][k]);
-    band.position.copy(curve.getPoint(t)); band.lookAt(curve.getPoint(t).add(curve.getTangent(t))); head.add(band);
-  });
-});
-
-// crown / headdress with streaming ribbons
+// crina de cavalo caindo pelas costas
 {
-  const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.4, 0.2, 32, 1, true), yellow);
-  crown.position.y = 1.3; head.add(crown);
-  for (let i = 0; i < 10; i++) {
-    const a = i / 10 * Math.PI * 2, pt = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.18, 4), yellow);
-    pt.position.set(Math.cos(a) * 0.33, 1.47, Math.sin(a) * 0.33); head.add(pt);
-    const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.045), mat(PALETTE[i % 8], { transmission: 0.4, roughness: 0.05, ior: 2 }));
-    gem.position.set(Math.cos(a) * 0.37, 1.3, Math.sin(a) * 0.37); head.add(gem);
+  const n = 120, hair = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.006, 0.004, 1, 4), mat(0x161210, { roughness: 0.6, sheen: 1, sheenColor: new THREE.Color(0x553322) }), n);
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
+  for (let i = 0; i < n; i++) {
+    const a = Math.PI + (rand() - 0.5) * 2.4, len = 0.9 + rand() * 0.7;
+    const x = Math.sin(a) * 0.4, z = Math.cos(a) * 0.42 - 0.05;
+    q.setFromEuler(e.set(0.35 + rand() * 0.2, 0, Math.sin(a) * 0.25));
+    m4.compose(new THREE.Vector3(x, 0.95 - len / 2, z - 0.1), q, new THREE.Vector3(1, len, 1));
+    hair.setMatrixAt(i, m4);
   }
-  const pom = new THREE.Mesh(new THREE.IcosahedronGeometry(0.16, 1), mat(0xff2f7a, { flatShading: true }));
-  pom.position.y = 1.62; head.add(pom);
-  // ribbons hanging down the back, gently curved
-  for (let i = 0; i < 14; i++) {
-    const a = Math.PI * (0.15 + 0.7 * i / 13) + Math.PI; // back half
-    const len = 2.0 + rand() * 0.8;
-    const geo = new THREE.PlaneGeometry(0.08, len, 1, 24); geo.translate(0, -len / 2, 0);
-    const pp = geo.attributes.position;
-    for (let k = 0; k < pp.count; k++) { const y = pp.getY(k); pp.setZ(k, -0.25 * Math.pow(Math.max(0, -y / len), 1.4) * len * 0.55 + 0.04 * Math.sin(y * 6 + i)); }
-    geo.computeVertexNormals();
-    const rb = new THREE.Mesh(geo, mat(PALETTE[i % 9], { side: THREE.DoubleSide, roughness: 0.3, sheen: 1 }));
-    rb.position.set(Math.cos(a) * 0.36, 1.35, Math.sin(a) * 0.36); rb.rotation.y = -a - Math.PI / 2; head.add(rb);
-  }
+  head.add(hair);
 }
-head.rotation.x = 0.05;
+head.rotation.x = 0.04;
 
 shadowAll(caz); shadowAll(turntable);
 
-// contact shadow glow under the platform
 {
   const t = canvasTex(256, 256, (g, w) => {
     const gr = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2);
-    gr.addColorStop(0, 'rgba(255,170,80,0.55)'); gr.addColorStop(1, 'rgba(255,170,80,0)');
+    gr.addColorStop(0, 'rgba(255,170,80,0.35)'); gr.addColorStop(1, 'rgba(255,170,80,0)');
     g.fillStyle = gr; g.fillRect(0, 0, w, w);
   });
   const glow = new THREE.Mesh(new THREE.PlaneGeometry(9, 9), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false }));
