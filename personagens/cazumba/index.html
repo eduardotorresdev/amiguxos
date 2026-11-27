@@ -52,7 +52,7 @@ scene.fog = new THREE.Fog(0x6a2a66, 14, 30);
 const camera = new THREE.PerspectiveCamera(35, innerWidth / innerHeight, 0.1, 100);
 camera.position.set(0, 2.2, 9.5);
 const controls = new OrbitControls(camera, renderer.domElement);
-controls.target.set(0, 1.75, 0);
+controls.target.set(0, 2.4, 0);
 controls.enableDamping = true;
 controls.minDistance = 4; controls.maxDistance = 16;
 
@@ -61,7 +61,7 @@ scene.add(new THREE.HemisphereLight(0xffe2c4, 0x3a1a5a, 0.7));
 const key = new THREE.DirectionalLight(0xfff1dc, 2.6);
 key.position.set(4, 7, 5); key.castShadow = true;
 key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -0.0004; key.shadow.normalBias = 0.02;
-Object.assign(key.shadow.camera, { left: -4, right: 4, top: 5, bottom: -2, near: 1, far: 20 });
+Object.assign(key.shadow.camera, { left: -4, right: 4, top: 7, bottom: -2, near: 1, far: 20 });
 scene.add(key);
 const rimL = new THREE.DirectionalLight(0x52d6ff, 1.6); rimL.position.set(-5, 4, -4); scene.add(rimL);
 const rimR = new THREE.DirectionalLight(0xff4fa0, 1.3); rimR.position.set(5, 3, -5); scene.add(rimR);
@@ -163,16 +163,16 @@ const caz = new THREE.Group(); caz.position.y = 0.14; turntable.add(caz);
 const shoeMat = mat(0x1a1a1a, { roughness: 0.3, clearcoat: 0.9 });
 const pantMat = mat(0xf2efe6, { roughness: 0.8, clearcoat: 0 });
 [-0.28, 0.28].forEach(x => {
-  const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.15, 0.7, 20), pantMat);
-  leg.position.set(x, 0.42, 0); caz.add(leg);
+  const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 1.1, 20), pantMat);
+  leg.position.set(x, 0.62, 0); caz.add(leg);
   const shoe = new THREE.Mesh(new THREE.SphereGeometry(0.2, 24, 16), shoeMat);
   shoe.scale.set(0.9, 0.55, 1.5); shoe.position.set(x, 0.1, 0.1); caz.add(shoe);
 });
 
 // bata: big bell-shaped tunic built with a lathe
 const bataProfile = [
-  [0.0, 0.62], [0.95, 0.62], [1.12, 0.72], [1.18, 0.95], [1.15, 1.35], [1.05, 1.75],
-  [0.9, 2.1], [0.68, 2.38], [0.45, 2.52], [0.3, 2.58], [0.0, 2.6]
+  [0.0, 1.0], [0.82, 1.0], [0.88, 1.1], [0.86, 1.4], [0.78, 1.9], [0.7, 2.4],
+  [0.66, 2.8], [0.58, 3.1], [0.42, 3.3], [0.28, 3.38], [0.0, 3.4]
 ].map(([r, y]) => new THREE.Vector2(r, y));
 const bataGeo = new THREE.LatheGeometry(bataProfile, 96);
 // wobble the hem/body a little so it looks like soft heavy fabric
@@ -190,7 +190,7 @@ const bata = new THREE.Mesh(bataGeo, bataMat); caz.add(bata);
 
 // the "cofo" hump on the back (padded straw basket under the bata)
 const hump = new THREE.Mesh(new THREE.SphereGeometry(1, 64, 48), bataMat);
-hump.scale.set(0.95, 0.85, 0.75); hump.position.set(0, 1.45, -0.55); caz.add(hump);
+hump.scale.set(0.6, 0.75, 0.5); hump.position.set(0, 2.0, -0.42); caz.add(hump);
 
 // colorful ribbon fringe around the hem
 {
@@ -199,22 +199,22 @@ hump.scale.set(0.95, 0.85, 0.75); hump.position.set(0, 1.45, -0.55); caz.add(hum
   const ribbons = new THREE.InstancedMesh(ribbonGeo, new THREE.MeshPhysicalMaterial({ roughness: 0.35, sheen: 1, clearcoat: 0.4 }), n);
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), col = new THREE.Color();
   for (let i = 0; i < n; i++) {
-    const a = i / n * Math.PI * 2, r = 1.08 * (1 + 0.035 * Math.sin(a * 14));
+    const a = i / n * Math.PI * 2, r = 0.8 * (1 + 0.035 * Math.sin(a * 14));
     q.setFromEuler(new THREE.Euler(0.12 * Math.sin(i), -a + Math.PI / 2, 0.15 * Math.cos(i * 3)));
-    m4.compose(new THREE.Vector3(Math.cos(a) * r, 0.5, Math.sin(a) * r * 0.92), q, new THREE.Vector3(1, 0.8 + rand() * 0.5, 1));
+    m4.compose(new THREE.Vector3(Math.cos(a) * r, 0.88, Math.sin(a) * r * 0.92 + 0.0), q, new THREE.Vector3(1, 1.0 + rand() * 0.5, 1));
     ribbons.setMatrixAt(i, m4); ribbons.setColorAt(i, col.set(PALETTE[i % 8]));
   }
   caz.add(ribbons);
   // gold trim at hem and a second fringe band at the waist
   const trim = new THREE.Mesh(new THREE.TorusGeometry(1.0, 0.035, 12, 128), mat(0xf5c542, { metalness: 1, roughness: 0.25 }));
-  trim.rotation.x = Math.PI / 2; trim.scale.set(1.1, 1.0, 1); trim.position.y = 0.66; caz.add(trim);
+  trim.rotation.x = Math.PI / 2; trim.scale.set(0.84, 0.77, 1); trim.position.y = 1.04; caz.add(trim);
 }
 
 // mirror / sequin medallions sewn on the front and back
 {
   const mirrorMat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, metalness: 1, roughness: 0.05 });
   const frameMat = mat(0xffcc00, { metalness: 0.9, roughness: 0.3 });
-  [[0, 1.55, 1.16, 0.17], [-0.55, 1.15, 1.06, 0.11], [0.55, 1.15, 1.06, 0.11], [0, 1.6, -1.29, 0.2]].forEach(([x, y, z, s]) => {
+  [[0, 2.45, 0.66, 0.15], [-0.4, 1.7, 0.74, 0.1], [0.4, 1.7, 0.74, 0.1], [0, 2.0, -0.68, 0.16]].forEach(([x, y, z, s]) => {
     const g = new THREE.Group();
     const m = new THREE.Mesh(new THREE.CircleGeometry(s, 32), mirrorMat);
     const f = new THREE.Mesh(new THREE.TorusGeometry(s, s * 0.18, 12, 40), frameMat);
@@ -230,16 +230,16 @@ hump.scale.set(0.95, 0.85, 0.75); hump.position.set(0, 1.45, -0.55); caz.add(hum
 // arms (wide sleeves) + gloved hands
 const gloveMat = mat(0xf7f3ea, { roughness: 0.7, clearcoat: 0, sheen: 1, sheenColor: new THREE.Color(0xffffff) });
 function arm(side) {
-  const g = new THREE.Group(); g.position.set(side * 0.78, 2.22, 0.05); caz.add(g);
-  const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.3, 0.95, 24, 1, true), bataMat);
-  sleeve.material = bataMat; sleeve.position.y = -0.45; g.add(sleeve);
-  const cuff = new THREE.Mesh(new THREE.TorusGeometry(0.29, 0.04, 10, 32), mat(0xf5c542, { metalness: 1, roughness: 0.3 }));
-  cuff.rotation.x = Math.PI / 2; cuff.position.y = -0.92; g.add(cuff);
+  const g = new THREE.Group(); g.position.set(side * 0.56, 3.05, 0.05); caz.add(g);
+  const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.26, 1.15, 24, 1, true), bataMat);
+  sleeve.material = bataMat; sleeve.position.y = -0.55; g.add(sleeve);
+  const cuff = new THREE.Mesh(new THREE.TorusGeometry(0.25, 0.04, 10, 32), mat(0xf5c542, { metalness: 1, roughness: 0.3 }));
+  cuff.rotation.x = Math.PI / 2; cuff.position.y = -1.12; g.add(cuff);
   const hand = new THREE.Mesh(new THREE.SphereGeometry(0.15, 24, 16), gloveMat);
-  hand.scale.set(0.9, 1.15, 0.75); hand.position.y = -1.05; g.add(hand);
+  hand.scale.set(0.9, 1.15, 0.75); hand.position.y = -1.25; g.add(hand);
   const thumb = new THREE.Mesh(new THREE.CapsuleGeometry(0.045, 0.1, 6, 12), gloveMat);
-  thumb.position.set(-side * 0.1, -1.0, 0.07); thumb.rotation.z = side * 0.8; g.add(thumb);
-  g.rotation.z = side * 0.55; g.rotation.x = -0.35;
+  thumb.position.set(-side * 0.1, -1.2, 0.07); thumb.rotation.z = side * 0.8; g.add(thumb);
+  g.rotation.z = side * 0.28; g.rotation.x = -0.3;
   return g;
 }
 const armL = arm(-1), armR = arm(1);
@@ -254,11 +254,11 @@ const armL = arm(-1), armR = arm(1);
   bell.rotation.x = Math.PI; bell.position.y = -0.18; ch.add(bell);
   const ribbon = new THREE.Mesh(new THREE.PlaneGeometry(0.05, 0.4), mat(0xe6194b, { side: THREE.DoubleSide }));
   ribbon.position.set(0.05, 0.25, 0); ch.add(ribbon);
-  ch.position.set(0, -1.12, 0.05); ch.rotation.z = -0.5; armR.add(ch);
+  ch.position.set(0, -1.32, 0.05); ch.rotation.z = -0.5; armR.add(ch);
 }
 
 // ---------- the careta (mask / head) ----------
-const head = new THREE.Group(); head.position.set(0, 2.62, 0.05); caz.add(head);
+const head = new THREE.Group(); head.position.set(0, 3.42, 0.05); caz.add(head);
 
 const woodRed = mat(0xc4161c, { roughness: 0.32, clearcoat: 0.9, clearcoatRoughness: 0.15 });
 const woodBlack = mat(0x161016, { roughness: 0.3, clearcoat: 0.9 });
@@ -282,7 +282,7 @@ const blue = mat(0x1e6fff, { roughness: 0.35, clearcoat: 0.8 });
 
 // skull: elongated, slightly bulbous wooden form
 const skull = new THREE.Mesh(new THREE.SphereGeometry(0.55, 64, 48), woodRed);
-skull.scale.set(0.95, 1.05, 0.95); skull.position.y = 0.55; head.add(skull);
+skull.scale.set(0.85, 1.35, 0.85); skull.position.y = 0.68; head.add(skull);
 
 // snout (animal-like, the classic long careta muzzle)
 const snout = new THREE.Mesh(new THREE.SphereGeometry(0.4, 48, 32), woodRed);
@@ -329,22 +329,22 @@ eye(-1); eye(1);
 });
 for (let i = 0; i < 7; i++) {
   const a = -0.9 + i * 0.3, dot = new THREE.Mesh(new THREE.SphereGeometry(0.035, 12, 8), [yellow, white, blue, green][i % 4]);
-  dot.position.set(Math.sin(a) * 0.5, 0.98 + Math.cos(a) * 0.05, Math.cos(a) * 0.33); head.add(dot);
+  dot.position.set(Math.sin(a) * 0.42, 1.12 + Math.cos(a) * 0.05, Math.cos(a) * 0.33); head.add(dot);
 }
 
 // ears
 [-1, 1].forEach(side => {
   const ear = new THREE.Mesh(new THREE.SphereGeometry(0.2, 24, 16), woodRed);
-  ear.scale.set(0.35, 1, 0.6); ear.position.set(side * 0.55, 0.78, -0.05); ear.rotation.z = side * -0.7; head.add(ear);
+  ear.scale.set(0.35, 1, 0.6); ear.position.set(side * 0.5, 0.9, -0.05); ear.rotation.z = side * -0.7; head.add(ear);
   const inner = new THREE.Mesh(new THREE.SphereGeometry(0.13, 20, 12), yellow);
-  inner.scale.set(0.2, 0.85, 0.45); inner.position.set(side * 0.58, 0.79, 0.0); inner.rotation.z = side * -0.7; head.add(inner);
+  inner.scale.set(0.2, 0.85, 0.45); inner.position.set(side * 0.53, 0.91, 0.0); inner.rotation.z = side * -0.7; head.add(inner);
 });
 
 // curved horns
 [-1, 1].forEach(side => {
   const curve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(side * 0.3, 0.95, 0.0), new THREE.Vector3(side * 0.62, 1.2, -0.02),
-    new THREE.Vector3(side * 0.78, 1.55, 0.1), new THREE.Vector3(side * 0.66, 1.85, 0.22)
+    new THREE.Vector3(side * 0.3, 1.2, 0.0), new THREE.Vector3(side * 0.62, 1.45, -0.02),
+    new THREE.Vector3(side * 0.78, 1.8, 0.1), new THREE.Vector3(side * 0.66, 2.1, 0.22)
   ]);
   const geo = new THREE.TubeGeometry(curve, 48, 0.09, 20);
   const p = geo.attributes.position, v = new THREE.Vector3();
@@ -365,25 +365,25 @@ for (let i = 0; i < 7; i++) {
 // crown / headdress with streaming ribbons
 {
   const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.4, 0.2, 32, 1, true), yellow);
-  crown.position.y = 1.05; head.add(crown);
+  crown.position.y = 1.3; head.add(crown);
   for (let i = 0; i < 10; i++) {
     const a = i / 10 * Math.PI * 2, pt = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.18, 4), yellow);
-    pt.position.set(Math.cos(a) * 0.33, 1.22, Math.sin(a) * 0.33); head.add(pt);
+    pt.position.set(Math.cos(a) * 0.33, 1.47, Math.sin(a) * 0.33); head.add(pt);
     const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.045), mat(PALETTE[i % 8], { transmission: 0.4, roughness: 0.05, ior: 2 }));
-    gem.position.set(Math.cos(a) * 0.37, 1.05, Math.sin(a) * 0.37); head.add(gem);
+    gem.position.set(Math.cos(a) * 0.37, 1.3, Math.sin(a) * 0.37); head.add(gem);
   }
   const pom = new THREE.Mesh(new THREE.IcosahedronGeometry(0.16, 1), mat(0xff2f7a, { flatShading: true }));
-  pom.position.y = 1.32; head.add(pom);
+  pom.position.y = 1.62; head.add(pom);
   // ribbons hanging down the back, gently curved
   for (let i = 0; i < 14; i++) {
     const a = Math.PI * (0.15 + 0.7 * i / 13) + Math.PI; // back half
-    const len = 1.5 + rand() * 0.6;
+    const len = 2.0 + rand() * 0.8;
     const geo = new THREE.PlaneGeometry(0.08, len, 1, 24); geo.translate(0, -len / 2, 0);
     const pp = geo.attributes.position;
     for (let k = 0; k < pp.count; k++) { const y = pp.getY(k); pp.setZ(k, -0.25 * Math.pow(Math.max(0, -y / len), 1.4) * len * 0.55 + 0.04 * Math.sin(y * 6 + i)); }
     geo.computeVertexNormals();
     const rb = new THREE.Mesh(geo, mat(PALETTE[i % 9], { side: THREE.DoubleSide, roughness: 0.3, sheen: 1 }));
-    rb.position.set(Math.cos(a) * 0.36, 1.1, Math.sin(a) * 0.36); rb.rotation.y = -a - Math.PI / 2; head.add(rb);
+    rb.position.set(Math.cos(a) * 0.36, 1.35, Math.sin(a) * 0.36); rb.rotation.y = -a - Math.PI / 2; head.add(rb);
   }
 }
 head.rotation.x = 0.05;
@@ -426,9 +426,9 @@ addEventListener('resize', () => {
 // hooks for screenshots: setView('front' | 'iso')
 window.setView = (name) => {
   spinning = false; turntable.rotation.y = 0; caz.position.y = 0.14; armR.rotation.x = -0.35; head.rotation.z = 0;
-  if (name === 'front') camera.position.set(0, 2.6, 11.5);
-  if (name === 'iso') camera.position.set(-6.8, 6.2, 6.8); // Cazumba's front-right diagonal (he faces +Z, his right is -X)
-  controls.target.set(0, 2.1, 0); controls.update();
+  if (name === 'front') camera.position.set(0, 2.9, 13);
+  if (name === 'iso') camera.position.set(-7.6, 7.2, 7.6); // Cazumba's front-right diagonal (he faces +Z, his right is -X)
+  controls.target.set(0, 2.5, 0); controls.update();
 };
 </script>
 </body>
